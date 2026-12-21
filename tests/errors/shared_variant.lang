@@ -1,0 +1,4 @@
+// expect: Shape.Circle or Badge.Circle
+enum Shape { Circle(r: f64) }
+enum Badge { Circle }
+fn main() { d := Circle(2.0); }

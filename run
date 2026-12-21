@@ -1,0 +1,10 @@
+#!/bin/sh
+# Compiles a .lang file and runs it: ./run examples/fib.lang
+set -e
+root=$(cd "$(dirname "$0")" && pwd)
+[ $# -eq 1 ] || { echo "usage: $0 file.lang" >&2; exit 2; }
+make -s -C "$root" build/langc
+name=$(basename "$1" .lang)
+"$root/build/langc" "$1" "$root/build/$name.cpp"
+"${CXX:-g++}" -std=c++23 -I "$root/runtime" -o "$root/build/$name" "$root/build/$name.cpp"
+"$root/build/$name"

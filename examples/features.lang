@@ -1,0 +1,143 @@
+// A bit of everything the first draft supports.
+
+enum Expr {
+  Num(value: i32),
+  Add(left: Expr, right: Expr),
+  Mul(left: Expr, right: Expr),
+}
+
+fn eval(e: Expr) -> i32 = match e {
+  Num(value)       => value,
+  Add(left, right) => eval(left) + eval(right),
+  Mul(left, right) => eval(left) * eval(right),
+};
+
+enum Shape { Circle(radius: f64), Square(side: f64) }
+enum Badge { Circle, Star }
+
+fn badge_name(b: Badge) -> str = match b {
+  Circle => "circle badge",
+  other  => if other == Star => "star badge" else => "unknown",
+};
+
+struct User {
+  id: i32,
+  name: str,
+  email: ?str,
+}
+
+fn find(users: []User, id: i32) -> ?User =
+  users.filter(|u| u.id == id).first();
+
+fn email_of(users: []User, id: i32) -> ?str {
+  user := find(users, id)?^;
+  return user.email;
+}
+
+fn parse_age(text: str) -> ?<str>i32 {
+  age := parse_int(text)?^;
+  if age < 0 {
+    return Err("age can't be negative");
+  }
+  return age;
+}
+
+fn show_age(text: str) {
+  match parse_age(text) {
+    Some(age) => print("age {age}"),
+    Err(msg)  => print("failed: {msg}"),
+  }
+}
+
+fn sign(n: i32) -> str {
+  match parse_age("{n}") {
+    Some(_) => { return "positive"; },
+    Err(_)  => { return "negative"; },
+  }
+}
+
+fn at_least(min: i32) -> fn(i32) -> bool = |x: i32| x >= min;
+
+fn loud(n: i32) -> i32 {
+  print("fallback used");
+  return n;
+}
+
+fn main() -> ?<str>void {
+  // recursive enum: 2 + 3 * 4
+  print(eval(Add(Num(2), Mul(Num(3), Num(4)))));
+
+  // two enums sharing a variant name
+  s: Shape = Circle(2.0);
+  same := s == Shape.Circle(2.0);
+  print("same shape: {same}");
+  print(badge_name(Badge.Circle));
+  print(badge_name(Star));
+
+  // closures
+  offset := 10;
+  fn double|x: i32| := x * 2;
+  fn shift|x: i32| -> i32 {
+    moved := x + offset;
+    return moved;
+  }
+  is_big: fn(i32) -> bool = at_least(13);
+  nums := [1, 2, 3, 4];
+  shifted := nums.map(double).map(shift).filter(is_big);
+  shifted.each(|n| print("n = {n}"));
+  print(nums.fold(0, |total, n| total + n));
+  print(nums.map(|n| {
+    half := n / 2;
+    return half;
+  }).sum());
+
+  // optionals
+  users := [
+    User(id: 1, name: "Ada", email: "ada@example.com"),
+    User(id: 2, name: "Grace", email: None),
+  ];
+  print(email_of(users, 1) ?? "no email");
+  print(email_of(users, 2) ?? "no email");
+  print(find(users, 9).map(|u| u.name) ?? "nobody");
+  print(find(users, 1).and_then(|u| u.email).map(|e| e.upper()) ?? "none");
+  if user ?= find(users, 2) {
+    print("found {user.name}");
+  } else {
+    print("not found");
+  }
+
+  // the right side of ?? only runs when it is needed
+  print(Some(1) ?? loud(5));
+  print(parse_int("x") ?? loud(5));
+
+  // errors
+  show_age("36");
+  show_age("-4");
+  show_age("abc");
+  print(sign(-1));
+
+  // operators
+  flags := 6;
+  print("{flags ~& 3} {flags ~| 1} {flags ~^ 2} {~flags} {1 << 4} {256 >> 2}");
+  small: u8 = 250;
+  wrapped := small + 10;
+  print("u8 wraps to {wrapped}, braces \{like this\}");
+  if flags ~& 2 == 2 & !(flags == 0) {
+    print("bit is set");
+  }
+
+  // lists, maps and strings
+  mut seen: Map<str, i32> = Map.new();
+  for word in "b a b".split(" ") {
+    seen.set(word, (seen.get(word) ?? 0) + 1);
+  }
+  for e in seen.entries().sort_by(|e| -e.value) {
+    print("{e.key}={e.value}");
+  }
+  mut list: []i64 = [];
+  list.push(5000000000);
+  print(list.first() ?? 0);
+
+  user := find(users, 7).or_err("no user 7")?^;
+  print("never reached {user.name}");
+}

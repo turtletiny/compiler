@@ -1,0 +1,20 @@
+enum Shape {
+  Circle(radius: f64),
+  Rect(w: f64, h: f64),
+}
+
+fn area(s: Shape) -> f64 = match s {
+  Circle(r)  => 3.14159 * r * r,
+  Rect(w, h) => w * h,
+};
+
+fn main() {
+  shapes := [Circle(2.0), Rect(3.0, 4.0), Circle(1.0)];
+
+  total := shapes
+    .filter(|s| area(s) > 10.0)
+    .map(area)
+    .sum();
+
+  print("Total: {total}");
+}

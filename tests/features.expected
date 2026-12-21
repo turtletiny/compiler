@@ -1,0 +1,29 @@
+14
+same shape: true
+circle badge
+star badge
+n = 14
+n = 16
+n = 18
+10
+4
+ada@example.com
+no email
+nobody
+ADA@EXAMPLE.COM
+found Grace
+1
+fallback used
+5
+age 36
+failed: age can't be negative
+failed: 'abc' is not a number
+negative
+2 7 4 -7 16 64
+u8 wraps to 4, braces {like this}
+bit is set
+b=2
+a=1
+5000000000
+error: no user 7
+exit 1

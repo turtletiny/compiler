@@ -1,0 +1,3 @@
+// expect: can't work out what this closure returns
+fn f(x: ?i32) -> ?i32 = x.and_then(|v| None);
+fn main() { }

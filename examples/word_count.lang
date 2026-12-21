@@ -1,0 +1,20 @@
+fn count_words(text: str) -> Map<str, i32> {
+  mut counts: Map<str, i32> = Map.new();
+
+  for word in text.lower().split(" ") {
+    counts.set(word, (counts.get(word) ?? 0) + 1);
+  }
+
+  return counts;
+}
+
+fn main() -> ?<str>void {
+  text := read_file("input.txt")?^;
+
+  count_words(text)
+    .entries()
+    .filter(|e| e.value > 1 & e.key.len() > 3)
+    .sort_by(|e| -e.value)
+    .take(10)
+    .each(|e| print("{e.key}: {e.value}"));
+}

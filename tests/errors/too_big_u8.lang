@@ -1,0 +1,4 @@
+// expect: too big for u8
+fn main() {
+  x: u8 = 300;
+}

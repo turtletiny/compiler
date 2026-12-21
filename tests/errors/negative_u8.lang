@@ -1,0 +1,4 @@
+// expect: u8 can't be negative
+fn main() {
+  x: u8 = -1;
+}

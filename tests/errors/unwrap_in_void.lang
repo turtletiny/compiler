@@ -1,0 +1,9 @@
+// expect: needs this function to return an optional
+enum Payment { Cash, Card(last4: str), Invoice(days: i32) }
+struct User { id: i32, name: str }
+fn get() -> ?User = None;
+fn load() -> ?<str>i32 = 1;
+fn at_least(m: f64) -> fn(f64) -> bool = |x: f64| x >= m;
+fn main() {
+  x := load()?^;
+}

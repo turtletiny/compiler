@@ -1,0 +1,57 @@
+enum Payment {
+  Cash,
+  Card(last4: str),
+  Invoice(days: i32),
+}
+
+struct Order {
+  id: i32,
+  customer: str,
+  amount: f64,
+  payment: Payment,
+}
+
+fn describe(p: Payment) -> str = match p {
+  Cash          => "cash",
+  Card(last4)   => "card ending {last4}",
+  Invoice(days) => "invoice due in {days} days",
+};
+
+fn net(o: Order) -> f64 = match o.payment {
+  Cash          => o.amount,
+  Card(_)       => o.amount - 2.0,
+  Invoice(days) => if days > 14 => o.amount * 0.75 else => o.amount,
+};
+
+// returns a closure that captures `min`
+fn at_least(min: f64) -> fn(Order) -> bool = |o: Order| o.amount >= min;
+
+fn find(orders: []Order, id: i32) -> ?Order =
+  orders.filter(|o| o.id == id).first();
+
+fn main() {
+  orders := [
+    Order(id: 1, customer: "Ada", amount: 120.0, payment: Card("4242")),
+    Order(id: 2, customer: "Grace", amount: 30.0, payment: Cash),
+    Order(id: 3, customer: "Alan", amount: 80.0, payment: Invoice(30)),
+  ];
+
+  big := orders.filter(at_least(50.0));
+
+  mut count := 0;
+  for order in big {
+    count = count + 1;
+    how := describe(order.payment);
+    print("{order.customer}: {how}");
+  }
+
+  total := big.map(net).sum();
+  print("{count} big orders, net {total}");
+
+  if found ?= find(orders, 2) {
+    print("Order 2 is for {found.customer}");
+  }
+
+  missing := find(orders, 99).map(|o| o.customer) ?? "nobody";
+  print("Order 99 is for {missing}");
+}

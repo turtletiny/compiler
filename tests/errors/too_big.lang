@@ -1,0 +1,4 @@
+// expect: too big for i32
+fn main() {
+  x := 5000000000;
+}
