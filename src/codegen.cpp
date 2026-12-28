@@ -409,7 +409,7 @@ private:
         next_temp_ = 1;
         scopes_.assign(1, {});
         for (std::size_t i = 0; i < f.params.size(); ++i) declare(f.params[i].name, {s.params[i]}, f.params[i].pos);
-        return signature(f) + " " + body(f.expr, f.block, f.pos) + "\n";
+        return signature(f) + " " + body(nullptr, f.block, f.pos) + "\n";
     }
 
     // The { } of a function or closure. Uses ctx_.ret.

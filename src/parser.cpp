@@ -193,13 +193,8 @@ private:
         out.params = fields("(", ")");
         if (accept("->")) out.ret = type();
         else out.ret = std::make_shared<const Type>(Type{Type::Kind::Named, "void", {}, out.pos});
-        if (is(":=")) fail("functions write their return type and use '='. ':=' is for closures");
-        if (accept("=")) {
-            out.expr = expression();
-            expect(";");
-        } else {
-            out.block = block();
-        }
+        if (is("=") || is(":=")) fail("a function body goes in { } with an explicit return. '=' is only for closures");
+        out.block = block();
         return out;
     }
 

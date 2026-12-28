@@ -132,7 +132,6 @@ struct FnDecl {
     std::string name;
     std::vector<Param> params;
     TypePtr ret;
-    ExprPtr expr;  // either expr is set, or block is used
     Block block;
     Pos pos;
 };

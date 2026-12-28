@@ -1,6 +1,6 @@
-# Language Design Notes
+# Paca
 
-A compiled systems language with functional inspirations. Similar in feel to Rust, but with no borrow checker.
+Paca is a compiled systems language with functional inspirations. Similar in feel to Rust, but with no borrow checker.
 
 **Goals**
 
@@ -14,18 +14,18 @@ A compiled systems language with functional inspirations. Similar in feel to Rus
 
 ## 1. Quick tour
 
-Uses both decided and proposed syntax.
-
 ```
 enum Shape {
   Circle(radius: f64),
   Rect(w: f64, h: f64),
 }
 
-fn area(s: Shape) -> f64 = match s {
-  Circle(r)  => 3.14159 * r * r,
-  Rect(w, h) => w * h,
-};
+fn area(s: Shape) -> f64 {
+  return match s {
+    Circle(r)  => 3.14159 * r * r,
+    Rect(w, h) => w * h,
+  };
+}
 
 fn main() {
   shapes := [Circle(2.0), Rect(3.0, 4.0), Circle(1.0)];
@@ -45,19 +45,19 @@ fn main() {
 
 | Rule | Status |
 |---|---|
-| `:=` declares with an inferred type | Proposed |
-| `name: type = value` declares with an explicit type | Proposed |
-| Immutable by default, `mut` to allow changes | Proposed |
-| A variable that holds a function must have its type written out (see Closures) | Decided |
-| Shadowing an outer variable is a compile error | Proposed |
-| Number literals default to `i32` and `f64` | Proposed |
-| Only sized number types (`i32`, `u8`, `f64`), no plain `int` | Proposed |
+| `:=` declares with an inferred type
+| `name: type = value` declares with an explicit type 
+| Immutable by default, `mut` to allow changes
+| A variable that holds a function must have its type written out (see Closures)
+| Shadowing an outer variable is a compile error
+| Number literals default to `i32` and `f64`
+| Only sized number types (`i32`, `u8`, `f64`)
 
 ```
 a: i32 = 42;       // explicit type
 b := 42;           // inferred as i32
 
-mut count := 0;    // can change
+mut count := 0;    // mutable i32
 count = count + 1;
 
 b = 50;            // ERROR: b is immutable
@@ -69,15 +69,15 @@ b = 50;            // ERROR: b is immutable
 
 ## 3. Semicolons
 
-**Decided:** statements end with `;`.
+Statements end with `;`.
 
-**Proposed:** a semicolon is only a terminator and never changes meaning (unlike Rust). There is no `;` after the closing `}` of a function, `struct`, `enum`, `if` or loop.
+A semicolon is only a terminator and never changes meaning (unlike Rust). There is no `;` after the closing `}` of a function, `struct`, `enum`, `if` or loop.
 
 ---
 
 ## 4. Functions
 
-**Decided:** `fn name(param: type) -> type { ... }`
+`fn name(param: type) -> type { ... }`
 
 ```
 fn add(x: i32, y: i32) -> i32 {
@@ -85,14 +85,7 @@ fn add(x: i32, y: i32) -> i32 {
 }
 ```
 
-**Proposed:** `=` for single-expression functions.
-
-```
-fn square(x: i32) -> i32 = x * x;
-```
-
-- `=` means "this function is this expression"
-- `{ }` means "run these statements", with an explicit `return`
+A function body is always a `{ }` block, and a value is given back with an explicit `return`. There is no `=` form for functions: single-expression bodies with `=` or `:=` are only for closures (see Closures).
 
 ---
 
@@ -115,7 +108,7 @@ fn greet|| := print("hi");           // no parameters
 greet();
 ```
 
-`:=` means the same as it does for variables: the type is left out and inferred. Functions declared with `()` always write their return type if they return something, so they use `=`.
+`:=` means the same as it does for variables: the type is left out and inferred. `=` is used when the return type is written. Functions declared with `()` always use a `{ }` body.
 
 **Decided:** closures with more than one statement use `{ }` and an explicit `return`, like functions.
 
@@ -150,7 +143,9 @@ fn add|x, y| := x + y;      // ERROR: types of x and y are unknown
 **Proposed:** closures capture outer variables by value, so a returned closure can never dangle. Capturing a `mut` variable is a compile error.
 
 ```
-fn at_least(min: f64) -> fn(f64) -> bool = |x: f64| x >= min;   // copies min
+fn at_least(min: f64) -> fn(f64) -> bool {
+  return |x: f64| x >= min;   // copies min
+}
 ```
 
 ---
@@ -346,8 +341,9 @@ struct OrderId { value: i32 }   // a separate type
 There is no `?.` operator. `.map()` and `.and_then()` are ordinary standard library functions that do the same job.
 
 ```
-fn find(users: []User, id: i32) -> ?User =
-  users.filter(|u| u.id == id).first();
+fn find(users: []User, id: i32) -> ?User {
+  return users.filter(|u| u.id == id).first();
+}
 
 name := find(users, 3).map(|u| u.name) ?? "unknown";
 email := find(users, 3).and_then(|u| u.email) ?? "no email";
@@ -471,23 +467,30 @@ struct Order {
   payment: Payment,
 }
 
-fn describe(p: Payment) -> str = match p {
-  Cash          => "cash",
-  Card(last4)   => "card ending {last4}",
-  Invoice(days) => "invoice due in {days} days",
-};
+fn describe(p: Payment) -> str {
+  return match p {
+    Cash          => "cash",
+    Card(last4)   => "card ending {last4}",
+    Invoice(days) => "invoice due in {days} days",
+  };
+}
 
-fn net(o: Order) -> f64 = match o.payment {
-  Cash          => o.amount,
-  Card(_)       => o.amount - 2.0,
-  Invoice(days) => if days > 14 => o.amount * 0.75 else => o.amount,
-};
+fn net(o: Order) -> f64 {
+  return match o.payment {
+    Cash          => o.amount,
+    Card(_)       => o.amount - 2.0,
+    Invoice(days) => if days > 14 => o.amount * 0.75 else => o.amount,
+  };
+}
 
 // returns a closure that captures `min`
-fn at_least(min: f64) -> fn(Order) -> bool = |o: Order| o.amount >= min;
+fn at_least(min: f64) -> fn(Order) -> bool {
+  return |o: Order| o.amount >= min;
+}
 
-fn find(orders: []Order, id: i32) -> ?Order =
-  orders.filter(|o| o.id == id).first();
+fn find(orders: []Order, id: i32) -> ?Order {
+  return orders.filter(|o| o.id == id).first();
+}
 
 fn main() {
   orders := [

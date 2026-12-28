@@ -24,7 +24,7 @@ void report(const std::string& path, const std::string& source, const CompileErr
 
 int main(int argc, char** argv) {
     if (argc != 2 && argc != 3) {
-        std::println(stderr, "usage: {} input.lang [output.cpp]", argv[0]);
+        std::println(stderr, "usage: {} input.paca [output.cpp]", argv[0]);
         return 2;
     }
     const std::string path = argv[1];

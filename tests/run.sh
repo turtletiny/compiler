@@ -7,7 +7,7 @@ rm -f "$out"/*.err
 
 example() {
     name=$(basename "$1" .expected)
-    { "$root/build/langc" "$root/examples/$name.lang" "$out/$name.cpp" &&
+    { "$root/build/pacac" "$root/examples/$name.paca" "$out/$name.cpp" &&
       g++ -std=c++23 -Wall -Wextra -I "$root/runtime" -o "$out/$name" "$out/$name.cpp" &&
       timeout 10 "$out/$name" 2> "$out/$name.err"
       code=$?
@@ -17,13 +17,13 @@ example() {
 }
 error() {
     want=$(sed -n '1s|^// expect: ||p' "$1")
-    got=$(timeout 10 "$root/build/langc" "$1" 2>&1 >/dev/null)
+    got=$(timeout 10 "$root/build/pacac" "$1" 2>&1 >/dev/null)
     code=$?
     if [[ $code -eq 1 && $got == *"$want"* ]]; then echo "ok   $1"; else echo "FAIL $1 (exit $code): $got"; fi
 }
 export -f example error
 
-results=$( { printf 'example %s\n' *.expected; printf 'error %s\n' errors/*.lang; } | xargs -P 4 -I{} bash -c '{}')
+results=$( { printf 'example %s\n' *.expected; printf 'error %s\n' errors/*.paca; } | xargs -P 4 -I{} bash -c '{}')
 echo "$results" | grep -v '^ok'
 echo "$(echo "$results" | grep -c '^ok') passed, $(echo "$results" | grep -c '^FAIL') failed"
 ! echo "$results" | grep -q '^FAIL'

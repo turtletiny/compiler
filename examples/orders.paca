@@ -11,23 +11,30 @@ struct Order {
   payment: Payment,
 }
 
-fn describe(p: Payment) -> str = match p {
-  Cash          => "cash",
-  Card(last4)   => "card ending {last4}",
-  Invoice(days) => "invoice due in {days} days",
-};
+fn describe(p: Payment) -> str {
+  return match p {
+    Cash          => "cash",
+    Card(last4)   => "card ending {last4}",
+    Invoice(days) => "invoice due in {days} days",
+  };
+}
 
-fn net(o: Order) -> f64 = match o.payment {
-  Cash          => o.amount,
-  Card(_)       => o.amount - 2.0,
-  Invoice(days) => if days > 14 => o.amount * 0.75 else => o.amount,
-};
+fn net(o: Order) -> f64 {
+  return match o.payment {
+    Cash          => o.amount,
+    Card(_)       => o.amount - 2.0,
+    Invoice(days) => if days > 14 => o.amount * 0.75 else => o.amount,
+  };
+}
 
 // returns a closure that captures `min`
-fn at_least(min: f64) -> fn(Order) -> bool = |o: Order| o.amount >= min;
+fn at_least(min: f64) -> fn(Order) -> bool {
+  return |o: Order| o.amount >= min;
+}
 
-fn find(orders: []Order, id: i32) -> ?Order =
-  orders.filter(|o| o.id == id).first();
+fn find(orders: []Order, id: i32) -> ?Order {
+  return orders.filter(|o| o.id == id).first();
+}
 
 fn main() {
   orders := [
