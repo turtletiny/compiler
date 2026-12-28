@@ -5,5 +5,5 @@ fn get() -> ?User { return None; }
 fn load() -> ?<str>i32 { return 1; }
 fn at_least(m: f64) -> fn(f64) -> bool { return |x: f64| x >= m; }
 fn main() {
-  mut n := 1; fn f|| := n + 1;
+  mut n := 1; f := || n + 1;
 }

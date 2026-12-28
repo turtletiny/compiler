@@ -1,0 +1,4 @@
+// expect: a closure is stored in a variable: double := |...| ...;
+fn main() {
+  fn double|x: i32| := x * 2;
+}

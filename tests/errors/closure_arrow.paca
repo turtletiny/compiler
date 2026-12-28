@@ -1,0 +1,4 @@
+// expect: needs a { } body
+fn main() {
+  double := |x: i32| -> i32 x * 2;
+}

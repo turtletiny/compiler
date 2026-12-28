@@ -193,7 +193,7 @@ private:
         out.params = fields("(", ")");
         if (accept("->")) out.ret = type();
         else out.ret = std::make_shared<const Type>(Type{Type::Kind::Named, "void", {}, out.pos});
-        if (is("=") || is(":=")) fail("a function body goes in { } with an explicit return. '=' is only for closures");
+        if (is("=") || is(":=")) fail("a function body goes in { } with an explicit return, not after '='");
         out.block = block();
         return out;
     }
@@ -226,7 +226,11 @@ private:
             if (!is("}")) accept(";");
             return {pos, ExprStmt{std::move(e)}};
         }
-        if (is("fn")) return named_closure();
+        if (accept("fn")) {
+            const std::string name = variable("a name");
+            if (is("|")) fail("a closure is stored in a variable: " + name + " := |...| ...;");
+            fail("functions inside functions aren't supported yet. Use a closure: " + name + " := |...| ...;");
+        }
         if (accept("return")) {
             ExprPtr value = is(";") ? nullptr : expression();
             expect(";");
@@ -277,24 +281,6 @@ private:
             out.otherwise = std::move(otherwise);
         }
         return out;
-    }
-
-    Stmt named_closure() {
-        const Pos pos = expect("fn").pos;
-        std::string name = variable("a closure name");
-        if (is("(")) fail("functions inside functions aren't supported yet. Use a closure: fn " + name + "|...|");
-        Closure c;
-        c.params = closure_params();
-        if (accept("->")) c.ret = type();
-        if (is("{")) {
-            if (!c.ret) c.ret = std::make_shared<const Type>(Type{Type::Kind::Named, "void", {}, pos});
-            c.block = block();
-        } else {
-            expect(c.ret ? "=" : ":=");
-            c.expr = expression();
-            expect(";");
-        }
-        return {pos, NamedClosure{std::move(name), make(pos, std::move(c))}};
     }
 
     // ---------- expressions ----------
@@ -395,6 +381,10 @@ private:
         if (is("|")) {
             Closure c;
             c.params = closure_params();
+            if (accept("->")) {
+                c.ret = type();
+                if (!is("{")) fail("a closure with a written return type needs a { } body with an explicit return");
+            }
             if (is("{")) c.block = block();
             else c.expr = expression();
             return make(t.pos, std::move(c));

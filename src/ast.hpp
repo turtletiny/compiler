@@ -109,7 +109,6 @@ struct Expr {
 // ---------- statements ----------
 
 struct Let { std::string name; bool mut; TypePtr type; ExprPtr value; };
-struct NamedClosure { std::string name; ExprPtr closure; };
 struct Assign { ExprPtr target, value; };
 struct Return { ExprPtr value; };  // nullptr for a plain `return;`
 struct ExprStmt { ExprPtr expr; };
@@ -123,7 +122,7 @@ struct For { std::string var; ExprPtr list; Block body; };
 
 struct Stmt {
     Pos pos;
-    std::variant<Let, NamedClosure, Assign, Return, ExprStmt, If, For> node;
+    std::variant<Let, Assign, Return, ExprStmt, If, For> node;
 };
 
 // ---------- top level ----------

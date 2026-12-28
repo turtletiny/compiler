@@ -1,81 +1,34 @@
 # Paca
 
-Paca is a compiled systems language with functional inspirations. Similar in feel to Rust, but with no borrow checker.
+A statically typed, compiled, systems programming language with inspirations from functional languages such as OCaml. Similar in feel to Rust, but without a borrow checker.
+
+Currently compiles into C++ code.
 
 **Goals**
-
 1. Simple
 2. Enjoyable to write 
 3. Clean standard library with built-in `.map()`, `.filter()` and other functional methods
 4. Control over memory when you want it, without needing it by default
-
-
----
-
-## 1. Quick tour
-
-```
-enum Shape {
-  Circle(radius: f64),
-  Rect(w: f64, h: f64),
-}
-
-fn area(s: Shape) -> f64 {
-  return match s {
-    Circle(r)  => 3.14159 * r * r,
-    Rect(w, h) => w * h,
-  };
-}
-
-fn main() {
-  shapes := [Circle(2.0), Rect(3.0, 4.0), Circle(1.0)];
-
-  total := shapes
-    .filter(|s| area(s) > 10.0)
-    .map(area)
-    .sum();
-
-  print("Total: {total}");
-}
-```
+5. Concise, readable syntax
 
 ---
 
-## 2. Variables
-
-| Rule | Status |
-|---|---|
-| `:=` declares with an inferred type
-| `name: type = value` declares with an explicit type 
-| Immutable by default, `mut` to allow changes
-| A variable that holds a function must have its type written out (see Closures)
-| Shadowing an outer variable is a compile error
-| Number literals default to `i32` and `f64`
-| Only sized number types (`i32`, `u8`, `f64`)
+##  Variables
 
 ```
 a: i32 = 42;       // explicit type
 b := 42;           // inferred as i32
 
-mut count := 0;    // mutable i32
-count = count + 1;
-
-b = 50;            // ERROR: b is immutable
+count := 0;    
+count += 1; // count is 1
 ```
 
 `:=` is just `: type =` with the type left out, so there is only one declaration rule.
 
 ---
-
-## 3. Semicolons
-
-Statements end with `;`.
-
-A semicolon is only a terminator and never changes meaning (unlike Rust). There is no `;` after the closing `}` of a function, `struct`, `enum`, `if` or loop.
-
 ---
 
-## 4. Functions
+## Functions
 
 `fn name(param: type) -> type { ... }`
 
@@ -85,38 +38,36 @@ fn add(x: i32, y: i32) -> i32 {
 }
 ```
 
-A function body is always a `{ }` block, and a value is given back with an explicit `return`. There is no `=` form for functions: single-expression bodies with `=` or `:=` are only for closures (see Closures).
+A function body is always a `{ }` block, and a value is given back with an explicit `return`. There is no `=` form for functions.
 
 ---
 
-## 5. Closures
-
-**Decided:** `|params| expression`
+## Closures
 
 ```
 nums.map(|x| x * 2);
-nums.fold(0, |total, x| total + x);
+nums.fold(0, |total, x| total + x); //implicit return 
 ```
 
-**Decided:** a named closure is declared with `fn name|params|`. `()` always means a function and `||` always means a closure.
+A closure is an ordinary value, so it is stored in a variable like any other. `fn name()` always means a function and `||` always means a closure.
 
 ```
-fn double|x: i32| := x * 2;          // return type inferred
-fn double|x: i32| -> i32 = x * 2;    // the same, with the return type written
-fn greet|| := print("hi");           // no parameters
+double := |x: i32| x * 2;               // type inferred
+double: fn(i32) -> i32 = |x| x * 2;     // the same, with the type written
+greet := || print("hi");                // no parameters
 
 greet();
 ```
 
-`:=` means the same as it does for variables: the type is left out and inferred. `=` is used when the return type is written. Functions declared with `()` always use a `{ }` body.
+The variable follows the normal rules for scope, shadowing and `mut`.
 
-**Decided:** closures with more than one statement use `{ }` and an explicit `return`, like functions.
+Closures with more than one statement use `{ }` and an explicit `return`, like functions. The return type can be written before the `{ }`. When the closure is stored in a variable, the declaration ends with `;` as usual.
 
 ```
-fn log_double|x: i32| -> i32 {
+log_double := |x: i32| -> i32 {
   print("doubling {x}");
   return x * 2;
-}
+};
 
 nums.map(|x| {
   print("doubling {x}");
@@ -124,23 +75,23 @@ nums.map(|x| {
 });
 ```
 
-**Decided:** a variable that holds an existing function uses the normal `name: type = value` form. The type can't be left out, so it is always clear that the variable can be called.
+`:=` works when the value is a closure written on the spot, because the `|...|` shows that the variable can be called. Any other function value needs its type written out.
 
 ```
 is_big: fn(f64) -> bool = at_least(50.0);   // at_least returns a closure
 is_big := at_least(50.0);                   // ERROR: write the function type
 ```
 
-**Proposed:** parameter types are inferred when a closure is passed straight to a function, and required when it is named.
+Parameter types are inferred when a closure is passed straight to a function, or stored in a variable with a written type. Otherwise they are required.
 
 ```
 nums.map(|x| x * 2);        // ok
-fn add|x, y| := x + y;      // ERROR: types of x and y are unknown
+add := |x, y| x + y;        // ERROR: types of x and y are unknown
 ```
 
-**Proposed:** only closures can use the local variables around them. A function declared with `()` can't, even inside another function.
+Only closures can use the local variables around them. A function declared with `()` can't, even inside another function.
 
-**Proposed:** closures capture outer variables by value, so a returned closure can never dangle. Capturing a `mut` variable is a compile error.
+Closures capture outer variables by value, so a returned closure can never dangle. Capturing a `mut` variable is a compile error.
 
 ```
 fn at_least(min: f64) -> fn(f64) -> bool {
@@ -152,30 +103,30 @@ fn at_least(min: f64) -> fn(f64) -> bool {
 
 ## 6. Operators
 
-**Decided:** `&` and `|` are logical. `~&` and `~|` are bitwise.
+`&` and `|` are logical. `~&` and `~|` are bitwise.
 
-| Operator | Meaning | Status |
-|---|---|---|
-| `&` | logical and | Decided |
-| `\|` | logical or | Decided |
-| `!x` | logical not | Proposed |
-| `~&` | bitwise and | Decided |
-| `~\|` | bitwise or | Decided |
-| `~^` | bitwise xor | Proposed |
-| `~x` | bitwise not | Proposed |
-| `<<` `>>` | shifts | Proposed |
+| Operator | Meaning |
+|---|---|
+| `&` | logical and |
+| `\|` | logical or |
+| `!x` | logical not |
+| `~&` | bitwise and |
+| `~\|` | bitwise or |
+| `~^` | bitwise xor |
+| `~x` | bitwise not |
+| `<<` `>>` | shifts |
 
 ```
 if age >= 18 & has_ticket { }     // logical
 if flags ~& mask == mask { }      // (flags ~& mask) == mask
 ```
 
-**Proposed rules**
+**Rules**
 
 - `&` and `|` only accept `bool`. Using them on integers is a compile error that suggests `~&` or `~|`.
 - `&` and `|` short-circuit: the right side is skipped if the left side decides the answer.
 
-**Proposed precedence, tightest first**
+**Operator precedence**
 
 1. `.` `x?^` and calls
 2. `!x` `~x` `-x`
@@ -194,7 +145,7 @@ if flags ~& mask == mask { }      // (flags ~& mask) == mask
 
 ## 7. Control flow
 
-**Proposed:** `->` is only for return types. `=>` means "gives this value".
+`->` is for return types. `=>` means "gives this value".
 
 ```
 // statement
@@ -214,7 +165,7 @@ name := match s {
 };
 ```
 
-**Decided:** enum variants must start with a capital letter, and variables with a lowercase letter or `_`. The compiler enforces this. In a pattern, `Cash` is therefore always a variant and `cash` always binds a new variable, so a misspelled variant is a compile error.
+Enum variants must start with a capital letter, and variables with a lowercase letter or `_`. The compiler enforces this. In a pattern, `Cash` is therefore always a variant and `cash` always binds a new variable, so a misspelled variant is a compile error.
 
 ```
 match payment {
@@ -223,7 +174,7 @@ match payment {
 };
 ```
 
-**Decided:** two enums can share a variant name. The compiler uses the expected type to pick the right one. If the type isn't clear, it is a compile error, and you write the enum's name in front.
+Two enums can share a variant name. The compiler uses the expected type to pick the right one. If the type isn't clear, it is a compile error, and you write the enum's name in front.
 
 ```
 enum Shape { Circle(radius: f64), Square(side: f64) }
@@ -238,17 +189,17 @@ d := Circle(2.0);           // ERROR: Shape.Circle or Badge.Circle?
 
 ## 8. Types
 
-**Decided:** `?T` for optionals, with the `?` in front.
+`?T` for optionals, with the `?` in front.
 
-**Proposed:** every other built-in type modifier also goes in front.
+Type Modifiers go in front 
 
-| Type | Meaning | Status |
-|---|---|---|
-| `?User` | a User or nothing | Decided |
-| `?<E>User` | a User, or an error of type `E` | Decided |
-| `[]User` | list of Users | Proposed |
-| `*User` | pointer to a User | Proposed |
-| `Tree<T>` | user-defined generic | Proposed |
+| Type | Meaning | 
+|---|---|
+| `?User` | a User or nothing | 
+| `?<E>User` | a User, or an error of type `E` |
+| `[]User` | list of Users | 
+| `*User` | pointer to a User | 
+| `Tree<T>` | user-defined generic |
 
 Types read left to right:
 
@@ -261,8 +212,6 @@ Types read left to right:
 `??T` stays different from `?T`. Otherwise a map lookup can't tell "key missing" from "key present, but the value is `None`".
 
 ### Defining types
-
-**Decided:** three keywords, each with one job. There is no `type` keyword.
 
 | Keyword | Meaning |
 |---|---|
@@ -288,16 +237,16 @@ alias UserId = i32;
 alias Handler = fn(Request) -> ?<str>Response;
 ```
 
-**Decided:** structs are created with `()`, the same way as enum variants.
+Structs are created with `()`, the same way as enum variants.
 
-**Proposed:** struct fields are named when creating one.
+Struct fields are named when creating one.
 
 ```
 user := User(id: 1, name: "Ada", email: None);
 shape := Circle(2.0);
 ```
 
-**Proposed:** an enum can contain itself. The compiler boxes the recursive fields automatically.
+An enum can contain itself. The compiler boxes the recursive fields automatically.
 
 ```
 enum Expr {
@@ -323,16 +272,16 @@ struct OrderId { value: i32 }   // a separate type
 
 ## 9. Optionals and errors
 
-| Syntax | Meaning | Status |
-|---|---|---|
-| `if v ?= x { }` | run the block only if `x` has a value, with `v` as the unwrapped value | Decided |
-| `x ?? y` | use `y` if `x` is `None` or an error | Decided |
-| `x?^` | unwrap `x`, or return early with the `None` or error | Decided |
-| `x.map(f)` | apply `f` to the value, or keep the `None` or error | Decided |
-| `x.and_then(f)` | like `.map()`, for when `f` returns a `?T` or `?<E>T` itself | Decided |
-| `x.or_err(e)` | turn a `?T` into a `?<E>T`, using `e` as the error if `x` is `None` | Decided |
-| `None` | an empty optional | Decided |
-| `Err(e)` | an error | Decided |
+| Syntax | Meaning |
+|---|---|
+| `if v ?= x { }` | run the block only if `x` has a value, with `v` as the unwrapped value |
+| `x ?? y` | use `y` if `x` is `None` or an error |
+| `x?^` | unwrap `x`, or return early with the `None` or error |
+| `x.map(f)` | apply `f` to the value, or keep the `None` or error |
+| `x.and_then(f)` | like `.map()`, for when `f` returns a `?T` or `?<E>T` itself |
+| `x.or_err(e)` | turn a `?T` into a `?<E>T`, using `e` as the error if `x` is `None` |
+| `None` | an empty optional |
+| `Err(e)` | an error |
 
 `?=` is only allowed in an `if`. `:=` always stores a value as it is, so `user := find(users, 3);` gives a `?User`.
 
@@ -377,7 +326,7 @@ upper := find(users, 3).map(|u| u.name.upper());   // ?str
 
 ### Errors
 
-**Decided:** `?<E>T` is an optional that says what went wrong. `E` can be any type, such as `str` for a simple message or your own enum to tell failures apart.
+`?<E>T` is an optional that says what went wrong. `E` can be any type, such as `str` for a simple message or your own enum to tell failures apart.
 
 ```
 fn parse_age(text: str) -> ?<str>i32 {
@@ -406,20 +355,15 @@ The types are ordinary standard library enums. Only the shorthand is part of the
 - Plain values are wrapped automatically, so `return age;` works. Errors always need `Err(...)`, otherwise a `?<str>str` would be ambiguous.
 - `?^` needs the error types to match. To use a `?T` in a function that returns `?<E>T`, add an error first: `find(users, 3).or_err("no such user")?^`.
 
-**Proposed:** ignoring a returned `?<E>T` is a compile error.
+Ignoring a returned `?<E>T` is a compile error.
 
 ---
 
 ## 10. Memory
 
-**Decided**
-
 - No borrow checker
 - Explicit allocators are available, but not mandatory
 - A general-purpose allocator is used by default
-
-**Proposed**
-
 - **Reference counting by default.** The compiler inserts the counting and removes what it can.
 - **Memory reuse.** If a list has only one owner, `.map()` can update it in place instead of allocating.
 - **Scoped allocators.** `using` swaps the allocator for a whole block, including inside library code.
@@ -557,7 +501,7 @@ fn main() -> ?<str>void {
 
 ---
 
-## 12. Left out of v1 (proposed)
+## 12. Left out of v1
 
 Lifetimes, macros, inheritance, exceptions, null, async, traits.
 

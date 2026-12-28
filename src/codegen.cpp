@@ -526,30 +526,21 @@ private:
         require(declared, value.type, s.value->pos);
         if (is_named(value.type, "void")) fail(s.value->pos, "this doesn't give a value");
         if (!declared) {
-            if (is_kind(value.type, Kind::Fn)) {
-                const bool literal = std::holds_alternative<Closure>(s.value->node);
-                fail(pos, literal ? "write a named closure like this: fn " + s.name + "|...| := ...;"
-                                  : "'" + s.name + "' holds a function, so write its type: " + s.name + ": " +
-                                        show(value.type) + " = ...;");
+            // A closure literal already shows that the variable can be called.
+            if (is_kind(value.type, Kind::Fn) && !std::holds_alternative<Closure>(s.value->node)) {
+                fail(pos, "'" + s.name + "' holds a function, so write its type: " + s.name + ": " + show(value.type) +
+                              " = ...;");
             }
             if (value.type && !fully_known(value.type)) {
                 fail(pos, "can't work out the type of '" + s.name + "'. Write it out: " + s.name + ": type = ...;");
             }
         }
         declare(s.name, {declared ? declared : value.type, s.mut}, pos);
-        const std::string type = declared ? cpp_type(declared) : "auto";
+        // Every C++ lambda has its own type, so a mut closure needs a std::function to be assigned to.
+        const bool written = declared || (s.mut && is_kind(value.type, Kind::Fn));
+        const std::string type = written ? cpp_type(declared ? declared : value.type) : "auto";
         if (s.name == "_") return "static_cast<void>(" + value.text + ");";
         return std::format("{}{} {} = {};", s.mut ? "" : "const ", type, cpp_name(s.name), value.text);
-    }
-
-    std::string emit(const NamedClosure& s, Pos pos) {
-        const Closure& c = std::get<Closure>(s.closure->node);
-        for (const Param& p : c.params) {
-            if (!p.type) fail(p.pos, "a named closure needs the type of '" + p.name + "'");
-        }
-        const Code value = closure(c, nullptr, pos);
-        declare(s.name, {value.type}, pos);
-        return "const auto " + cpp_name(s.name) + " = " + value.text + ";";
     }
 
     std::string emit(const Assign& s, Pos) {
@@ -780,7 +771,7 @@ private:
         const Code c = expression(*e.operand);
         if (c.type && !is_optional(c.type)) fail(pos, "?^ needs an optional, but this is " + show(c.type));
         if (ctx_.in_lambda) fail(pos, "?^ can't be used here yet. Unwrap the value on its own line first");
-        if (ctx_.infer) fail(pos, "?^ needs a closure with a written return type: fn name|...| -> ?type");
+        if (ctx_.infer) fail(pos, "?^ needs a closure with a written return type: |...| -> ?type { ... }");
         if (!is_optional(ctx_.ret)) fail(pos, "?^ needs this function to return an optional, such as ?T or ?<E>T");
         if (c.type && c.type->kind != ctx_.ret->kind) {
             fail(pos, c.type->kind == Kind::Option ? "this has no error to pass on. Add one first: .or_err(...)?^"
@@ -850,7 +841,7 @@ private:
         const bool written = !ctx_.infer;
         const std::string code = body(c.expr, c.block, pos);
         TypePtr ret = ctx_.ret;
-        if (!fully_known(ret)) fail(pos, "can't work out what this closure returns. Use a named closure with a return type");
+        if (!fully_known(ret)) fail(pos, "can't work out what this closure returns. Write its return type: |...| -> type { ... }");
         require(expected, ret, pos);
         scopes_.pop_back();
         ctx_ = saved;

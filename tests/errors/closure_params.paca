@@ -1,9 +1,9 @@
-// expect: needs the type of 'x'
+// expect: can't work out the type of 'x'
 enum Payment { Cash, Card(last4: str), Invoice(days: i32) }
 struct User { id: i32, name: str }
 fn get() -> ?User { return None; }
 fn load() -> ?<str>i32 { return 1; }
 fn at_least(m: f64) -> fn(f64) -> bool { return |x: f64| x >= m; }
 fn main() {
-  fn add|x, y| := x + y;
+  add := |x, y| x + y;
 }

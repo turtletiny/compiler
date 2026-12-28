@@ -83,11 +83,11 @@ fn main() -> ?<str>void {
 
   // closures
   offset := 10;
-  fn double|x: i32| := x * 2;
-  fn shift|x: i32| -> i32 {
+  double := |x: i32| x * 2;
+  shift := |x: i32| -> i32 {
     moved := x + offset;
     return moved;
-  }
+  };
   is_big: fn(i32) -> bool = at_least(13);
   nums := [1, 2, 3, 4];
   shifted := nums.map(double).map(shift).filter(is_big);
